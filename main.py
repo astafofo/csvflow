@@ -4,6 +4,17 @@ import argparse
 import csv
 import operator
 import sys
+from decimal import Decimal, InvalidOperation
+
+
+def numeric_value(value):
+    try:
+        number = Decimal(value)
+    except InvalidOperation as error:
+        raise ValueError("invalid number") from error
+    if not number.is_finite():
+        raise ValueError("expected a finite number")
+    return number
 
 
 def read_csv(path):
@@ -67,9 +78,9 @@ def main():
                     raise ValueError(f"unknown column: {args.column}")
                 if args.op in ("gt", "lt"):
                     try:
-                        target = float(args.value)
+                        target = numeric_value(args.value)
                         compare = operator.gt if args.op == "gt" else operator.lt
-                        rows = [r for r in rows if compare(float(r[args.column]), target)]
+                        rows = [r for r in rows if compare(numeric_value(r[args.column]), target)]
                     except (TypeError, ValueError) as error:
                         raise ValueError("numeric comparisons require numeric values in the column and --value") from error
                 else:
@@ -84,7 +95,7 @@ def main():
                     raise ValueError(f"unknown column: {args.column}")
                 if args.numeric:
                     try:
-                        rows.sort(key=lambda row: float(row[args.column]), reverse=args.descending)
+                        rows.sort(key=lambda row: numeric_value(row[args.column]), reverse=args.descending)
                     except (TypeError, ValueError) as error:
                         raise ValueError(f"column {args.column!r} contains a non-numeric value") from error
                 else:
