@@ -13,7 +13,13 @@ def read_csv(path):
             raise ValueError(f"{path}: missing CSV header")
         if len(set(reader.fieldnames)) != len(reader.fieldnames):
             raise ValueError(f"{path}: duplicate column names")
-        return reader.fieldnames, list(reader)
+        rows = []
+        for row in reader:
+            # DictReader puts extra fields under None and fills missing ones with None.
+            if None in row or None in row.values():
+                raise ValueError(f"{path}:{reader.line_num}: expected {len(reader.fieldnames)} columns")
+            rows.append(row)
+        return reader.fieldnames, rows
 
 
 def write_csv(path, headers, rows):
